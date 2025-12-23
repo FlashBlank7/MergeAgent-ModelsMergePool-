@@ -1,0 +1,32 @@
+# Required parameters
+pop_size: 1                    # Population size
+n_iter: 1                      # Number of evolutionary iterations
+models:                        # Dictionary of models to merge
+  ro: "meta-math/MetaMath-Mistral-7B"
+base_model: "OpenLLM-Ro/RoMistral-7b-Instruct"
+path_to_store_merged_model: "merged_models/test/
+path_to_store_config: "experiments/test/"
+dtype: "float16"
+run_id: "romanian_math_gmpirt"
+bench: "gsm8k"
+mode: "gmpirt"
+seed: 420
+
+langs:
+  - ro
+
+tasks:
+  search:
+    ro: "gsm8k-ro"
+    base: "gsm8k-ro"
+  test:
+    ro: "gsm8k-ro"
+
+metric: "exact_match"
+
+# Optional parameters
+device: "cuda:0"
+n_samples: 10
+task_type: "FG_MATH"
+eval_batch_size: 64
+additional_templates_folder: "lm_tasks"

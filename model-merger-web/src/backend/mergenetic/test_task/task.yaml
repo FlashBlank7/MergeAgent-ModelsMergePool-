@@ -1,0 +1,66 @@
+# Name of the evaluation task
+task: gsm8k-it
+
+# Hugging Face dataset location and name
+dataset_path: openGPT-X/gsm8kx           # Points to the dataset repository
+dataset_name: IT                         # Specifies the Italian split
+
+# Output format expected from the model
+output_type: generate_until              # Model generates text until a stopping string
+
+# Data splits used during evaluation
+test_split: test                         # Used for computing the metric (fitness)
+fewshot_split: train                     # Used if few-shot examples are enabled
+training_split: train                    # Optional, used by some few-shot or fine-tuning setups
+
+# Prompt and expected answer format
+doc_to_text: "Domanda: {{question}}\nRisposta:"   # Format input prompt
+doc_to_target: "{{answer}}"                       # Format expected output
+
+# Metrics used for scoring the model
+metric_list:
+  - metric: exact_match                  # Measures whether the output matches exactly
+    aggregation: mean                    # Averages scores over all test samples
+    higher_is_better: true
+    ignore_case: true                    # Ignores case when comparing answers
+    ignore_punctuation: false            # Punctuation must match
+    regexes_to_ignore:                   # Regex patterns removed from both prediction and target before comparison
+      - ","                              # Ignore commas
+      - "\\$"                            # Ignore dollar signs
+      - "(?s).*#### "                    # Remove everything before the answer marker
+      - "\\.$"                           # Remove trailing period
+
+# Generation configuration for the model
+generation_kwargs:
+  until:
+    - "Întrebare:"                       # Stop when Romanian word for “Question” is generated (likely copy-paste relic)
+    - "</s>"
+    - "<|im_end|>"
+  do_sample: false                       # No sampling — deterministic output
+  temperature: 0.0                       # Greedy decoding
+
+# Evaluation strategy
+repeats: 1                               # Run each prompt once
+num_fewshot: 0                           # Zero-shot evaluation
+
+# Post-processing filters to extract answers from raw generations
+filter_list:
+  - name: "strict-match"
+    filter:
+      - function: "regex"               # Applies strict numeric pattern
+        regex_pattern: "#### (\\-?[0-9\\.\\,]+)"
+      - function: "take_first"          # Takes the first match only
+  - name: "flexible-extract"
+    filter:
+      - function: "regex"               # More flexible pattern to capture different number formats
+        group_select: -1
+        regex_pattern: "(-?[$0-9.,]{2,})|(-?[0-9]+)"
+      - function: "take_first"
+
+# Optional metadata
+metadata:
+  version: 1.0
+
+# Dataset loading configuration
+dataset_kwargs:
+  trust_remote_code: true               # Allows loading dataset with custom scripts (if required)
